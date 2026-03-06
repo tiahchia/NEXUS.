@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | Digital Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nexus: {
+                            dark: '#0a0a0a',
+                            light: '#ffffff',
+                            accent: '#3b82f6',
+                            muted: '#888888'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Noise Texture Overlay */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Text Scramble Effect Cursor */
+        .cursor-blink {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background-color: #3b82f6;
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Magnetic Button Effect */
+        .magnetic-btn {
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        /* Reveal Animation Classes */
+        .reveal-text {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal-text.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Noise Texture -->
+    <div class="noise-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-40 px-6 py-6 flex justify-between items-center mix-blend-difference text-white">
+        <div class="text-2xl font-bold tracking-tighter cursor-pointer hover:opacity-70 transition-opacity" id="logo">
+            NEXUS<span class="text-blue-500">.</span>
+        </div>
+        <div class="hidden md:flex space-x-8 text-sm font-medium tracking-wide">
+            <a href="#work" class="hover:text-blue-400 transition-colors">WORK</a>
+            <a href="#services" class="hover:text-blue-400 transition-colors">SERVICES</a>
+            <a href="#about" class="hover:text-blue-400 transition-colors">ABOUT</a>
+            <a href="#contact" class="hover:text-blue-400 transition-colors">CONTACT</a>
+        </div>
+        <button id="menu-btn" class="md:hidden text-white focus:outline-none">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+    </nav>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 bg-black z-50 transform translate-x-full transition-transform duration-500 flex flex-col justify-center items-center space-y-8 text-3xl font-bold">
+        <button id="close-menu" class="absolute top-6 right-6 text-white">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <a href="#work" class="mobile-link hover:text-blue-500">WORK</a>
+        <a href="#services" class="mobile-link hover:text-blue-500">SERVICES</a>
+        <a href="#about" class="mobile-link hover:text-blue-500">ABOUT</a>
+        <a href="#contact" class="mobile-link hover:text-blue-500">CONTACT</a>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative h-screen flex items-center justify-center overflow-hidden">
+        <!-- Canvas Background -->
+        <canvas id="hero-canvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+        
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto">
+            <p class="text-blue-400 font-mono mb-4 tracking-widest text-sm md:text-base reveal-text">EST. 2024</p>
+            <h1 class="text-5xl md:text-8xl font-bold tracking-tighter mb-6 leading-tight reveal-text" style="transition-delay: 100ms;">
+                We Build <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-gray-200 to-gray-500">Digital Reality</span>
+            </h1>
+            <div class="h-8 md:h-12 mb-8 reveal-text" style="transition-delay: 200ms;">
+                <span id="scramble-text" class="text-xl md:text-3xl font-light text-gray-400"></span><span class="cursor-blink"></span>
+            </div>
+            <div class="reveal-text" style="transition-delay: 300ms;">
+                <a href="#contact" class="magnetic-btn inline-block px-8 py-4 border border-white/20 rounded-full hover:bg-white hover:text-black transition-all duration-300 text-sm tracking-widest uppercase">
+                    Start Project
+                </a>
+            </div>
+        </div>
+
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+        </div>
+    </section>
+
+    <!-- Marquee Section -->
+    <div class="py-10 border-y border-white/10 bg-black overflow-hidden relative z-20">
+        <div class="flex whitespace-nowrap animate-marquee">
+            <span class="text-6xl md:text-8xl font-bold text-transparent stroke-text mx-8 opacity-20" style="-webkit-text-stroke: 1px white;">STRATEGY</span>
+            <span class="text-6xl md:text-8xl font-bold text-white mx-8">DESIGN</span>
+            <span class="text-6xl md:text-8xl font-bold text-transparent stroke-text mx-8 opacity-20" style="-webkit-text-stroke: 1px white;">DEVELOPMENT</span>
+            <span class="text-6xl md:text-8xl font-bold text-white mx-8">BRANDING</span>
+            <span class="text-6xl md:text-8xl font-bold text-transparent stroke-text mx-8 opacity-20" style="-webkit-text-stroke: 1px white;">STRATEGY</span>
+            <span class="text-6xl md:text-8xl font-bold text-white mx-8">DESIGN</span>
+            <span class="text-6xl md:text-8xl font-bold text-transparent stroke-text mx-8 opacity-20" style="-webkit-text-stroke: 1px white;">DEVELOPMENT</span>
+            <span class="text-6xl md:text-8xl font-bold text-white mx-8">BRANDING</span>
+        </div>
+    </div>
+
+    <!-- Work Section -->
+    <section id="work" class="py-24 px-6 md:px-12 max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal-text">
+            <div>
+                <h2 class="text-4xl md:text-6xl font-bold mb-2">Selected Work</h2>
+                <p class="text-gray-400">Recent projects that define our craft.</p>
+            </div>
+            <a href="#" class="hidden md:block text-sm border-b border-white pb-1 hover:text-blue-400 hover:border-blue-400 transition-colors">View All Projects</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Project 1 -->
+            <div class="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer reveal-text">
+                <div class="absolute inset-0 bg-gradient-to-br from-blue-900 to-black transition-transform duration-700 group-hover:scale-110"></div>
+                <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <p class="text-blue-400 text-xs font-mono mb-2">WEB DESIGN / DEV</p>
+                    <h3 class="text-3xl font-bold mb-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">Aether Dynamics</h3>
+                    <p class="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">Immersive 3D product showcase.</p>
+                </div>
+            </div>
+
+            <!-- Project 2 -->
+            <div class="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer reveal-text" style="transition-delay: 100ms;">
+                <div class="absolute inset-0 bg-gradient-to-br from-purple-900 to-black transition-transform duration-700 group-hover:scale-110"></div>
+                <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <p class="text-purple-400 text-xs font-mono mb-2">BRAND IDENTITY</p>
+                    <h3 class="text-3xl font-bold mb-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">Quantum Ledger</h3>
+                    <p class="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">Fintech security reimagined.</p>
+                </div>
+            </div>
+
+            <!-- Project 3 -->
+            <div class="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer reveal-text">
+                <div class="absolute inset-0 bg-gradient-to-br from-emerald-900 to-black transition-transform duration-700 group-hover:scale-110"></div>
+                <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <p class="text-emerald-400 text-xs font-mono mb-2">E-COMMERCE</p>
+                    <h3 class="text-3xl font-bold mb-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">Velvet Studio</h3>
+                    <p class="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">High-fashion digital storefront.</p>
+                </div>
+            </div>
+
+            <!-- Project 4 -->
+            <div class="group relative overflow-hidden rounded-xl aspect-[4/3] cursor-pointer reveal-text" style="transition-delay: 100ms;">
+                <div class="absolute inset-0 bg-gradient-to-br from-orange-900 to-black transition-transform duration-700 group-hover:scale-110"></div>
+                <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors duration-500"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <p class="text-orange-400 text-xs font-mono mb-2">APP DEVELOPMENT</p>
+                    <h3 class="text-3xl font-bold mb-2 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">Pulse Fitness</h3>
+                    <p class="text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">AI-powered workout companion.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-24 bg-zinc-900/30">
+        <div class="max-w-7xl mx-auto px-6 md:px-12">
+            <h2 class="text-4xl md:text-5xl font-bold mb-16 text-center reveal-text">Our Expertise</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Service 1 -->
+                <div class="glass p-8 rounded-2xl hover:bg-white/5 transition-colors duration-300 group reveal-text">
+                    <div class="w-12 h-12 bg-blue-500/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4">Web Development</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">High-performance websites built with modern frameworks. Optimized for speed, SEO, and scalability.</p>
+                </div>
+
+                <!-- Service 2 -->
+                <div class="glass p-8 rounded-2xl hover:bg-white/5 transition-colors duration-300 group reveal-text" style="transition-delay: 100ms;">
+                    <div class="w-12 h-12 bg-purple-500/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4">UI/UX Design</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">User-centric interfaces that blend aesthetics with functionality. Wireframing, prototyping, and visual design.</p>
+                </div>
+
+                <!-- Service 3 -->
+                <div class="glass p-8 rounded-2xl hover:bg-white/5 transition-colors duration-300 group reveal-text" style="transition-delay: 200ms;">
+                    <div class="w-12 h-12 bg-emerald-500/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-4">Brand Strategy</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Defining your voice in the digital landscape. Logo design, brand guidelines, and market positioning.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-24 px-6 md:px-12 max-w-4xl mx-auto text-center">
+        <h2 class="text-4xl md:text-6xl font-bold mb-8 reveal-text">Let's Create Together</h2>
+        <p class="text-xl text-gray-400 mb-12 reveal-text">Have a project in mind? We'd love to hear about it.</p>
+        
+        <form class="space-y-6 text-left reveal-text" onsubmit="event.preventDefault(); alert('Message sent! (Demo)');">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-2">Name</label>
+                    <input type="text" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors" placeholder="John Doe">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-2">Email</label>
+                    <input type="email" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors" placeholder="john@example.com">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Message</label>
+                <textarea rows="4" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-blue-500 transition-colors" placeholder="Tell us about your project..."></textarea>
+            </div>
+            <div class="text-center pt-4">
+                <button type="submit" class="magnetic-btn px-10 py-4 bg-white text-black font-bold rounded-full hover:bg-blue-500 hover:text-white transition-all duration-300">
+                    Send Message
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-12 px-6 md:px-12 bg-black">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="text-2xl font-bold tracking-tighter mb-4 md:mb-0">NEXUS<span class="text-blue-500">.</span></div>
+            <div class="text-gray-500 text-sm">
+                &copy; 2024 Nexus Digital. All rights reserved.
+            </div>
+            <div class="flex space-x-6 mt-4 md:mt-0">
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">Twitter</a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">LinkedIn</a>
+                <a href="#" class="text-gray-400 hover:text-white transition-colors">Instagram</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- Text Scramble Effect ---
+        class TextScramble {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+            update() {
+                let output = '';
+                let complete = 0;
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.randomChar();
+                            this.queue[i].char = char;
+                        }
+                        output += `<span class="text-blue-500">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                this.el.innerHTML = output;
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+            randomChar() {
+                return this.chars[Math.floor(Math.random() * this.chars.length)];
+            }
+        }
+
+        const phrases = [
+            'Digital Experiences.',
+            'Brand Identities.',
+            'Web Applications.',
+            'Future Interfaces.'
+        ];
+        
+        const el = document.getElementById('scramble-text');
+        const fx = new TextScramble(el);
+        let counter = 0;
+        const next = () => {
+            fx.setText(phrases[counter]).then(() => {
+                setTimeout(next, 2500);
+            });
+            counter = (counter + 1) % phrases.length;
+        };
+        next();
+
+
+        // --- Canvas Animation (Constellation Effect) ---
+        const canvas = document.getElementById('hero-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const numParticles = Math.min(window.innerWidth / 10, 100); // Responsive count
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw connections
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(59, 130, 246, ${1 - distance / 150})`; // Blue lines
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('resize', () => {
+            resize();
+            initParticles();
+        });
+        resize();
+        initParticles();
+        animateCanvas();
+
+
+        // --- Scroll Reveal Animation ---
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px"
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target); // Only animate once
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal-text').forEach(el => {
+            observer.observe(el);
+        });
+
+
+        // --- Mobile Menu ---
+        const menuBtn = document.getElementById('menu-btn');
+        const closeMenu = document.getElementById('close-menu');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+
+        function toggleMenu() {
+            const isClosed = mobileMenu.classList.contains('translate-x-full');
+            if (isClosed) {
+                mobileMenu.classList.remove('translate-x-full');
+            } else {
+                mobileMenu.classList.add('translate-x-full');
+            }
+        }
+
+        menuBtn.addEventListener('click', toggleMenu);
+        closeMenu.addEventListener('click', toggleMenu);
+        mobileLinks.forEach(link => link.addEventListener('click', toggleMenu));
+
+
+        // --- Magnetic Button Effect ---
+        const magneticBtns = document.querySelectorAll('.magnetic-btn');
+        
+        magneticBtns.forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                
+                btn.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
+            });
+            
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0px, 0px)';
+            });
+        });
+
+    </script>
+</body>
+</html>
